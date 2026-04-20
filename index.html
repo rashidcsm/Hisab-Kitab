@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Manager</title>
+</head>
+
+<body style="margin:0;font-family:Arial;background:#f2f4f8;">
+
+<!-- HEADER -->
+<div style="background:#4a6cf7;color:white;text-align:center;padding:12px;font-size:18px;">
+💰 Expense Manager
+</div>
+
+<!-- COLLAPSIBLE -->
+<div style="margin:10px;background:#fff;border:1px solid #000;border-radius:10px;overflow:hidden;">
+
+<div onclick="toggleTop()" 
+style="padding:12px;background:#eee;cursor:pointer;font-weight:bold;display:flex;justify-content:space-between;">
+  <span>📂 Controls Panel</span>
+  <span id="arrow">⬆️</span>
+</div>
+
+<div id="topPanel">
+
+<!-- DATE -->
+<div style="padding:10px;">
+📅 Date:
+<input id="date" type="date" style="padding:8px;border:1px solid #ccc;border-radius:6px;">
+</div>
+
+<!-- SUMMARY -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;">
+  <div style="background:#f8f8f8;padding:10px;border-radius:8px;border:1px solid #000;">
+    💰 Income: <span id="income">0</span>
+  </div>
+
+  <div style="background:#f8f8f8;padding:10px;border-radius:8px;border:1px solid #000;">
+    💸 Expense: <span id="expense">0</span>
+  </div>
+
+  <div style="background:#f8f8f8;padding:10px;border-radius:8px;border:1px solid #000;">
+    ⚖️ Balance: <span id="balance">0</span>
+  </div>
+
+  <div style="background:#f8f8f8;padding:10px;border-radius:8px;border:1px solid #000;">
+    📦 Items: <span id="count">0</span>
+  </div>
+</div>
+
+<!-- TYPE + ADD -->
+<div style="display:flex;gap:8px;padding:10px;">
+<select id="type" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ccc;">
+  <option value="income">Income</option>
+  <option value="expense">Expense</option>
+</select>
+
+<button onclick="addItem()" style="flex:1;background:#4a6cf7;color:white;border:none;border-radius:8px;">
+Add
+</button>
+</div>
+
+<!-- ITEM + AMOUNT -->
+<div style="display:flex;gap:8px;padding:10px;">
+<input id="title" placeholder="Item" style="width:50%;padding:10px;border:1px solid #ccc;border-radius:8px;">
+<input id="amount" type="number" placeholder="Amount" style="width:50%;padding:10px;border:1px solid #ccc;border-radius:8px;">
+</div>
+
+</div>
+</div>
+
+<!-- SEARCH + LIST -->
+<div style="margin:10px;background:#fff;border:1px solid #000;border-radius:10px;overflow:hidden;">
+
+<div style="padding:10px;border-bottom:1px solid #ddd;">
+<input id="search" onkeyup="render()"
+placeholder="🔍 Search..."
+style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;">
+</div>
+
+<div style="height:320px;overflow-y:auto;padding:10px;">
+<ul id="list" style="padding:0;margin:0;"></ul>
+</div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("data")) || [];
+let isOpen = true;
+
+/* COLLAPSE FIX */
+function toggleTop(){
+  let p = document.getElementById("topPanel");
+  let arrow = document.getElementById("arrow");
+
+  if(isOpen){
+    p.style.display = "none";
+    arrow.innerHTML = "⬇️";
+  } else {
+    p.style.display = "block";
+    arrow.innerHTML = "⬆️";
+  }
+
+  isOpen = !isOpen;
+}
+
+/* SAVE */
+function save(){
+  localStorage.setItem("data", JSON.stringify(data));
+}
+
+/* ADD FIX */
+function addItem(){
+  let t=document.getElementById("title").value;
+  let a=parseFloat(document.getElementById("amount").value);
+  let type=document.getElementById("type").value;
+  let date=document.getElementById("date").value;
+
+  if(!t || !a || !date) return;
+
+  data.unshift({t,a,type,date});
+  save();
+
+  document.getElementById("title").value="";
+  document.getElementById("amount").value="";
+
+  setTimeout(render, 50); // FIX
+}
+
+/* DELETE */
+function deleteItem(i){
+  data.splice(i,1);
+  save();
+  setTimeout(render, 50);
+}
+
+/* CALC */
+function calc(){
+  let income=0, expense=0;
+
+  data.forEach(d=>{
+    if(d.type==="income") income+=d.a;
+    else expense+=d.a;
+  });
+
+  document.getElementById("income").innerText=income;
+  document.getElementById("expense").innerText=expense;
+  document.getElementById("balance").innerText=income-expense;
+  document.getElementById("count").innerText=data.length;
+}
+
+/* SAFE RENDER */
+function render(){
+  let list=document.getElementById("list");
+  let q=document.getElementById("search").value.toLowerCase();
+
+  list.innerHTML="";
+
+  data.forEach((d,i)=>{
+    if(d.t.toLowerCase().includes(q) || d.a.toString().includes(q)){
+
+      let li=document.createElement("li");
+
+      li.innerHTML=`
+        <div>
+          <b>${d.t}</b><br>
+          <span style="font-size:12px;opacity:0.7;">📅 ${d.date} | ${d.type}</span>
+        </div>
+
+        <div>
+          ৳ ${d.a}
+          <span onclick="deleteItem(${i})"
+          style="color:red;font-size:18px;cursor:pointer;">🗑️</span>
+        </div>
+      `;
+
+      li.style.cssText="
+        list-style:none;
+        background:#fff;
+        margin-top:8px;
+        padding:12px;
+        border-radius:10px;
+        display:flex;
+        justify-content:space-between;
+        border:1px solid #000;
+      ";
+
+      list.appendChild(li);
+    }
+  });
+
+  calc();
+}
+
+render();
+</script>
+
+</body>
+</html>
